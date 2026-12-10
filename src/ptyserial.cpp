@@ -25,6 +25,9 @@
  * <https://github.com/Vivek-Kumar-1907/termux-avrdude/issues>
  */
 
+#include <cstdlib>
+#include <string>
+#include <cstdio>
 #include <cstdio>
 #include <cstring>
 #include <signal.h>
@@ -146,6 +149,16 @@ if (strstr(buf, "RESET_ESP8266")) {
     return NULL;
 }
 
+
+void create_symlink(const char* parent, const std::string& link) {
+    if (!link.empty()) {
+        if (symlink(parent, link.c_str()) != 0) {
+            // Опційно: обробити помилку
+            // perror("symlink");
+        }
+    }
+}
+
 void show_err(int err) {
 	fprintf(stderr,"err(%d)==%s\n", err, strerror(err));
 }
@@ -164,6 +177,7 @@ static inline bool is_usable(int status) noexcept {
 int main(int argc, char** argv) {
 	channel chnl = bad_channel;
 	int master = -1;
+	int slave = -1;
 
 	if( argc < 2 ) {
 		fprintf(stderr,"Usage: termux-usb -e '%s  <command> [command arguments]' <usb device address>\n",argv[0]);
@@ -187,28 +201,21 @@ int main(int argc, char** argv) {
     }
 
 
-  char ptyname[256];
-  pid_t pid = forkpty(&master, ptyname, NULL, NULL);
+  pid_t pid = openpty(&master, &slave, NULL, NULL, NULL);
   if (pid < 0) {
 	perror("Could not create pty");
 	return EXIT_FAILURE;
   }
-  if (pid == 0) {    	
-//child process
-    close(master);
-    if (argc> 2) {
-      argv[argc-1] = NULL;
-      execvp(argv[1], const_cast<char *const *>(argv+1));
-    }
-    wait(NULL);
-    exit(0);
-  }
+  std::string home = getenv("HOME");
+  std::string link = home + "/.ptyport";
+  create_symlink(ptsname(master), link);
 // Parent process
-  fprintf(stderr, "PTY created: %s\n",ptyname);
+  fprintf(stderr, "PTY created: %s\n", link.c_str());
+
   chnl.fd_read = master;
   chnl.fd_write = master;
 
-  context::setloglevel(loglevel_t::info);
+  context::setloglevel(loglevel_t::error);
 
   context ctx;
   int res, status = 0;
@@ -294,13 +301,16 @@ int main(int argc, char** argv) {
 
 	signal(SIGINT, doexit);
 	signal(SIGQUIT, doexit);
-        signal(SIGCHLD,doexit);
+    signal(SIGCHLD,doexit);
 
 	int count_down = 10;
 	int timeout = 0;
 
 	while(!terminated && (res=ctx.loop(timeout)) >= -error_t::no_channel) {
-		if( ! is_usable(status = ctx.status(chnl)) ) break;
+        if( ! is_usable(status = ctx.status(chnl)) ){ 
+            fprintf(stderr, "Channel no longer usable, status=%d\n", status);
+            break;
+        };
 		if( res == -error_t::no_channel || ! is_good(status) ) {
 			timeout = 100;
 			fprintf(stderr,"Channel error:%d. Status=%d.\n",res,status);
