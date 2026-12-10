@@ -1,4 +1,4 @@
-#!/data/data/com.termux/files/usr/bin/sh
+#!/data/data/com.termux/files/usr/bin/bash
 
 
 # This file was taken and modified from termux-avrdude
@@ -8,7 +8,7 @@
 set -e
 
 PTYSERIAL="ptyserial"
-PORT_FILE="$HOME/pty_port.txt"
+PTYPORT_SYMLINK="$HOME/.ptyport"
 READY_FILE="$HOME/bridge_ready.txt"
 SOCK="$HOME/.ptyserial.sock"
 HEX_FILE="$1"
@@ -34,8 +34,8 @@ if [ ! -f "$HEX_FILE" ]; then
     exit 1
 fi
 
-if [ ! -x "$PTYSERIAL" ]; then
-    echo "Error: ptyserial not found at $PTYSERIAL"
+if  ! command -v "$PTYSERIAL" >/dev/null 2>&1; then
+    echo "Error: ptyserial doen not exists"
     exit 1
 fi
 
@@ -44,7 +44,7 @@ fi
 # ==========================================
 BRIDGE_PID=""
 cleanup() {
-    rm -f "$PORT_FILE" "$READY_FILE"
+    rm -f "$READY_FILE"
     if [ "$KEEP_BRIDGE" = false ] && [ -n "$BRIDGE_PID" ]; then
         kill "$BRIDGE_PID" 2>/dev/null || true
         wait "$BRIDGE_PID" 2>/dev/null || true
@@ -55,7 +55,7 @@ trap cleanup EXIT INT TERM
 # ==========================================
 # FIND USB DEVICE
 # ==========================================
-rm -f "$PORT_FILE" "$READY_FILE"
+rm -f "$READY_FILE"
 
 echo "-> Scanning for USB device..."
 USB_ADDR=$(termux-usb -l | grep -oE '/dev/bus/usb/[0-9]+/[0-9]+' | head -n 1)
@@ -74,15 +74,7 @@ echo "-> Requesting USB permission (tap Allow if prompted)..."
 # Use a temp script as the -e callback
 # termux-usb calls this script with the fd as last arg
 # We write the fd to a file then ptyserial picks it up
-TMPSCRIPT=$(mktemp "$HOME/.termux_usb_XXXXXX.sh")
-chmod +x "$TMPSCRIPT"
-
-cat > "$TMPSCRIPT" << INNERSCRIPT
-#!/bin/bash
-exec "$PTYSERIAL" "\$@"
-INNERSCRIPT
-
-termux-usb -r -e "$TMPSCRIPT" "$USB_ADDR" &
+termux-usb -r -e 'exec ptyserial "\$@"' "$USB_ADDR" &
 BRIDGE_PID=$!
 
 # ==========================================
@@ -90,7 +82,7 @@ BRIDGE_PID=$!
 # ==========================================
 echo "-> Waiting for bridge..."
 WAITED=0
-while [ ! -f "$PORT_FILE" ]; do
+while [ ! -e "$PTYPORT_SYMLINK" ]; do
     sleep 0.2
     WAITED=$((WAITED + 1))
     if [ $WAITED -gt 150 ]; then
@@ -101,9 +93,7 @@ while [ ! -f "$PORT_FILE" ]; do
     fi
 done
 
-rm -f "$TMPSCRIPT"
-PTY_PORT=$(tr -d '\r\n ' < "$PORT_FILE")
-echo "-> PTY ready: $PTY_PORT"
+echo "-> PTY ready: $PTYPORT_SYMLINK"
 
 # ==========================================
 # WAIT FOR BRIDGE READY
@@ -138,11 +128,11 @@ for arg in "$@"; do
     fi
 done
 
-echo "-> Flashing $HEX_FILE on $PTY_PORT..."
+echo "-> Flashing $HEX_FILE on $PTYPORT_SYMLINK..."
 avrdude \
     -p atmega328p \
     -c arduino \
-    -P "$PTY_PORT" \
+    -P "$PTYPORT_SYMLINK" \
     -b 115200 \
     -D \
     -U "flash:w:$HEX_FILE:i" \
@@ -153,7 +143,7 @@ FLASH_RESULT=$?
 if [ $FLASH_RESULT -eq 0 ]; then
     echo "-> Flash successful!"
     if [ "$KEEP_BRIDGE" = true ]; then
-        echo "-> Bridge kept alive on $PTY_PORT"
+        echo "-> Bridge kept alive on $PTYPORT_SYMLINK"
         echo "-> Run: termux-monitor to open serial monitor"
     fi
 else
