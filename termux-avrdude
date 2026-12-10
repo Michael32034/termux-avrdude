@@ -55,7 +55,7 @@ trap cleanup EXIT INT TERM
 # ==========================================
 # FIND USB DEVICE
 # ==========================================
-rm -f "$READY_FILE"
+rm -f "$READY_FILE" "$PTYPORT_SYMLINK"
 
 echo "-> Scanning for USB device..."
 USB_ADDR=$(termux-usb -l | grep -oE '/dev/bus/usb/[0-9]+/[0-9]+' | head -n 1)
