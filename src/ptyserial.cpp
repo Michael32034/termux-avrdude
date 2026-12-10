@@ -152,10 +152,14 @@ if (strstr(buf, "RESET_ESP8266")) {
 
 void create_symlink(const char* parent, const std::string& link) {
     if (!link.empty()) {
-        if (symlink(parent, link.c_str()) != 0) {
-            // Опційно: обробити помилку
-            // perror("symlink");
-        }
+        symlink(parent, link.c_str());
+    }
+}
+
+void cleanup_symlink(const std::string& link) {
+    if (!link.empty()) {
+		fprintf(stderr,"Cleanup: %i\n",1);
+        unlink(link.c_str());
     }
 }
 
@@ -307,6 +311,7 @@ int main(int argc, char** argv) {
 	int timeout = 0;
 
 	while(!terminated && (res=ctx.loop(timeout)) >= -error_t::no_channel) {
+        status = ctx.status(chnl);
         if( ! is_usable(status = ctx.status(chnl)) ){ 
             fprintf(stderr, "Channel no longer usable, status=%d\n", status);
             break;
@@ -321,6 +326,8 @@ int main(int argc, char** argv) {
 	signal(SIGQUIT, SIG_DFL);
 	signal(SIGCHLD, SIG_DFL);
 	kill(pid, SIGTERM);
+
+	cleanup_symlink(link);
 
 	fprintf(stderr,"USB status %d res %d\n", status, res);
 	ctx.close(chnl);
