@@ -14,6 +14,7 @@ build: ptyserial
 
 ./third-party/Termux-serial-tty/libusbuart.so:
 	$(MAKE) -C ./third-party/Termux-serial-tty/ all
+	mv ./third-party/Termux-serial-tty/bin/libusbuart.so "$(PREFIX)/lib/"
 
 $(BUILD-DIR)/ptyserial.o: $(SRC)/ptyserial.cpp
 	@echo "  Compiling" $(notdir $<)
@@ -36,12 +37,13 @@ ptyserial: $(BUILD-DIR)/ptyserial.o $(BUILD-DIR)/ctrlwrapper.o $(BUILD-DIR)/chip
 	$(LD) $(LDFLAGS)  -o $@ $^ -L./bin/ -lusbuart -lusb-1.0 $(shell pkg-config --libs libusb-1.0) 
 
 install: ./third-party/Termux-serial-tty/libusbuart.so ptyserial
-	mv ./third-party/Termux-serial-tty/bin/libusbuart.so "$(PREFIX)/lib/"
 	mv ./ptyserial "$(HOME)/.local/bin/"
-	cp ./termux_avrdude "$(HOME)/.local/bin/"
+	cp ./termux-avrdude "$(HOME)/.local/bin/"
 
 uninstall:
-	rm "$(PREFIX)/usr/lib/libusbuart.so"
+	rm -f "$(PREFIX)/lib/libusbuart.so"
+	rm -f "$(HOME)/.local/bin/ptyserial"
+	rm -f "$(HOME)/.local/bin/termux-avrdude"
 
 config:
 	@echo "Configurating..."
