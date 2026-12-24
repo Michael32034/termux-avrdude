@@ -2,7 +2,7 @@
 
 
 # This file was taken and modified from termux-avrdude
-# <https://github.com/Vivek-Kumar-1907/termux-avrdude/issues>
+# <https://github.com/Vivek-Kumar-1907/termux-avrdude/>
 
 # termux-avrdude
 set -e
@@ -12,14 +12,6 @@ PTYPORT_SYMLINK="$HOME/.ptyport"
 READY_FILE="$HOME/bridge_ready.txt"
 SOCK="$HOME/.ptyserial.sock"
 HEX_FILE="$1"
-KEEP_BRIDGE=false
-
-# Check for --keep-bridge flag
-for arg in "$@"; do
-    if [ "$arg" = "--keep-bridge" ]; then
-        KEEP_BRIDGE=true
-    fi
-done
 
 # ==========================================
 # PREFLIGHT CHECKS
@@ -45,10 +37,8 @@ fi
 BRIDGE_PID=""
 cleanup() {
     rm -f "$READY_FILE"
-    if [ "$KEEP_BRIDGE" = false ] && [ -n "$BRIDGE_PID" ]; then
-        kill "$BRIDGE_PID" 2>/dev/null || true
-        wait "$BRIDGE_PID" 2>/dev/null || true
-    fi
+    kill "$BRIDGE_PID" 2>/dev/null || true
+    wait "$BRIDGE_PID" 2>/dev/null || true
 }
 trap cleanup EXIT INT TERM
 
@@ -139,15 +129,4 @@ avrdude \
     "${AVRDUDE_ARGS[@]}"
 
 FLASH_RESULT=$?
-
-if [ $FLASH_RESULT -eq 0 ]; then
-    echo "-> Flash successful!"
-    if [ "$KEEP_BRIDGE" = true ]; then
-        echo "-> Bridge kept alive on $PTYPORT_SYMLINK"
-        echo "-> Run: termux-monitor to open serial monitor"
-    fi
-else
-    echo "-> Flash failed (avrdude exit code $FLASH_RESULT)"
-fi
-
 exit $FLASH_RESULT
