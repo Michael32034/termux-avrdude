@@ -7,7 +7,7 @@
 # termux-avrdude
 set -e
 
-PTYSERIAL="ptyserial"
+PTYSERIAL="termux-utb"
 PTYPORT_SYMLINK="$HOME/.ptyport"
 READY_FILE="$HOME/bridge_ready.txt"
 SOCK="$HOME/.ptyserial.sock"

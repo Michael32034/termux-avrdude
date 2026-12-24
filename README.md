@@ -24,7 +24,7 @@ Most of the code was taken from [Vivek-Kumar-1907 termux-avrdude](https://github
    make config
    ```
 5. ```
-   make install`
+   make install
    ```
 
 ### Using

@@ -1,53 +1,25 @@
 # This file contains code taken from Termux-serial-tty
 # <https://github.com/MarkWllms/Termux-serial-tty>
-BUILD-DIR := build/
-SRC := src/
+$(HOME)/.local/bin/termux-utb:
+	$(MAKE) -C ./third-party/termux-utb/ config
+	$(MAKE) -C ./third-party/termux-utb/ build
+	$(MAKE) -C ./third-party/termux-utb/ install
+	mv ./third-party/termux-utb/termux-utb "$(HOME)/.local/bin/"
 
-CXX := $(if $(V),,@)$(PREFIX)/bin/clang++$(SUFFIX)
-LD  := $(if $(V),,@)$(PREFIX)/bin/clang++$(SUFFIX)
-
-CPPFLAGS +=     \
-	-Iinclude   \
-	-std=c++14  \
-
-build: ptyserial
-
-./third-party/Termux-serial-tty/libusbuart.so:
-	$(MAKE) -C ./third-party/Termux-serial-tty/ all
-	mv ./third-party/Termux-serial-tty/bin/libusbuart.so "$(PREFIX)/lib/"
-
-$(BUILD-DIR)/ptyserial.o: $(SRC)/ptyserial.cpp
-	@echo "  Compiling" $(notdir $<)
-	@mkdir -p $(BUILD-DIR)
-	$(CXX) $(CPPFLAGS) -c -o $@ $<
-
-$(BUILD-DIR)/ctrlwrapper.o: $(SRC)/ctrlwrapper.cpp
-	@echo "  Compiling" $(notdir $<)
-	@mkdir -p $(BUILD-DIR)
-	$(CXX) $(CPPFLAGS) -c -o $@ $<
-
-
-$(BUILD-DIR)/chips.o: $(SRC)/chips.cpp
-	@echo "  Compiling" $(notdir $<)
-	@mkdir -p $(BUILD-DIR)
-	$(CXX) $(CPPFLAGS) -c -o $@ $<
-
-ptyserial: $(BUILD-DIR)/ptyserial.o $(BUILD-DIR)/ctrlwrapper.o $(BUILD-DIR)/chips.o
-	@echo "  Linking" $(notdir $@)
-	$(LD) $(LDFLAGS)  -o $@ $^ -L./bin/ -lusbuart -lusb-1.0 $(shell pkg-config --libs libusb-1.0) 
-
-install: ./third-party/Termux-serial-tty/libusbuart.so ptyserial
-	mv ./ptyserial "$(HOME)/.local/bin/"
+install: $(HOME)/.local/bin/termux-utb
 	cp ./termux-avrdude "$(HOME)/.local/bin/"
+	$(MAKE) -C ./third-party/termux-utb/ install
 
 uninstall:
-	rm -f "$(PREFIX)/lib/libusbuart.so"
-	rm -f "$(HOME)/.local/bin/ptyserial"
 	rm -f "$(HOME)/.local/bin/termux-avrdude"
+	$(MAKE) -C ./third-party/termux-utb/ uninstall
 
 config:
 	@echo "Configurating..."
 	mkdir -p third-party
-	[ -d "./third-party/Termux-serial-tty/" ] || \
-		git clone https://github.com/MarkWllms/Termux-serial-tty third-party/Termux-serial-tty
+	[ -d "./third-party/termux-utb/" ] || \
+		git clone https://github.com/Michael32034/termux-utb.git third-party/termux-utb
 	@echo "Success"
+
+clean:
+	rm -rf ./third-party/termux-utb/
