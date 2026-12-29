@@ -64,7 +64,7 @@ echo "-> Requesting USB permission (tap Allow if prompted)..."
 # Use a temp script as the -e callback
 # termux-usb calls this script with the fd as last arg
 # We write the fd to a file then ptyserial picks it up
-termux-usb -r -e 'exec ptyserial "\$@"' "$USB_ADDR" &
+termux-usb -r -e 'exec termux-utb "\$@"' "$USB_ADDR" &
 BRIDGE_PID=$!
 
 # ==========================================
