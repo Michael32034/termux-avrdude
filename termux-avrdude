@@ -9,7 +9,6 @@ set -e
 
 PTYSERIAL="termux-utb"
 PTYPORT_SYMLINK="$HOME/.ptyport"
-READY_FILE="$HOME/bridge_ready.txt"
 SOCK="$HOME/.ptyserial.sock"
 HEX_FILE="$1"
 
@@ -17,7 +16,7 @@ HEX_FILE="$1"
 # PREFLIGHT CHECKS
 # ==========================================
 if [ -z "$HEX_FILE" ]; then
-    echo "Usage: termux-avrdude <hex_file> [--keep-bridge]"
+    echo "Usage: termux-avrdude <hex_file>"
     exit 1
 fi
 
@@ -83,22 +82,6 @@ while [ ! -e "$PTYPORT_SYMLINK" ]; do
     fi
 done
 
-echo "-> PTY ready: $PTYPORT_SYMLINK"
-
-# ==========================================
-# WAIT FOR BRIDGE READY
-# ==========================================
-WAITED=0
-while [ ! -f "$READY_FILE" ]; do
-    sleep 0.1
-    WAITED=$((WAITED + 1))
-    if [ $WAITED -gt 80 ]; then
-        echo "Error: Timed out waiting for bridge ready"
-        exit 1
-    fi
-done
-echo "-> Bridge ready"
-
 # ==========================================
 # SEND RESET
 # ==========================================
@@ -111,14 +94,8 @@ sleep 0.2
 # ==========================================
 shift # remove hex file, pass remaining args to avrdude
 # Also remove --keep-bridge from args
-AVRDUDE_ARGS=()
-for arg in "$@"; do
-    if [ "$arg" != "--keep-bridge" ]; then
-        AVRDUDE_ARGS+=("$arg")
-    fi
-done
+AVRDUDE_ARGS="$arg"
 
-echo "-> Flashing $HEX_FILE on $PTYPORT_SYMLINK..."
 avrdude \
     -p atmega328p \
     -c arduino \
