@@ -69,7 +69,7 @@ BRIDGE_PID=$!
 # ==========================================
 # WAIT FOR PORT FILE
 # ==========================================
-echo "-> Waiting for bridge..."
+# echo "-> Waiting for bridge..."
 WAITED=0
 while [ ! -e "$PTYPORT_SYMLINK" ]; do
     sleep 0.2
@@ -85,7 +85,7 @@ done
 # ==========================================
 # SEND RESET
 # ==========================================
-echo "-> Sending reset..."
+# echo "-> Sending reset..."
 echo -n "RESET_AVR" | nc -U "$SOCK" 2>/dev/null || true
 sleep 0.2
 
