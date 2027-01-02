@@ -29,8 +29,8 @@ Most of the code was taken from [Vivek-Kumar-1907 termux-avrdude](https://github
 
 ### Using
 
-<!-- First, you need to compile or otherwise obtain a `.hex` file for download. You can use the -->
-<!-- tutorial "". -->
+First, you need to compile or otherwise obtain a `.hex` file for download. You can use the
+tutorial [[./tutorials.md]].
 
 ```bash
 termux-avrdude file.hex
